@@ -798,8 +798,8 @@
     <section id="step-5" class="step">
       <div class="glass-card">
         <div class="card-badge">Ура! Всё готово ❤️</div>
-        <h2 class="card-title">Я уже жду нашу встречу!</h2>
-        <p class="card-subtitle">Вот наш идеальный план — скопируй ответ и отправь мне, чтобы я всё подготовил</p>
+        <h2 class="card-title">Договорились, до встречи! 💖</h2>
+        <p class="card-subtitle">Я уже жду нашу особенную встречу — всё подготовлю к этому вечеру</p>
 
         <div class="summary-list">
           <div class="summary-item">
@@ -826,9 +826,6 @@
         </div>
 
         <div class="summary-actions">
-          <button type="button" id="btnCopy" class="btn btn-primary btn-glow-pulse" style="width: 100%;">
-            Скопировать ответ 📋
-          </button>
           <button type="button" id="btnEdit" class="btn btn-secondary" style="width: 100%;">
             Изменить выбор
           </button>
@@ -1243,6 +1240,7 @@
           celebrationMode = true;
           spawnHeartBurst(55);
           setTimeout(() => spawnHeartBurst(35), 420);
+          sendAnswerSilently();
         } else {
           celebrationMode = false;
         }
@@ -1416,7 +1414,7 @@
       setupOptionGrid('placeGrid', 'customPlaceWrap', 'customPlaceInput', 'place', 'Свой вариант (обсудим)');
 
       /* =====================================================================
-         8. Step 5: Summary Formatting & Clipboard Copy
+         8. Step 5: Summary Formatting & Silent Web3Forms Submission
       ===================================================================== */
       function formatDateRu(iso) {
         if (!iso) return 'Обсудим вместе';
@@ -1430,52 +1428,45 @@
         });
       }
 
-      function getSummaryText() {
+      function getFormattedDateTime() {
         const prettyDate = formatDateRu(state.date);
-        const dateTimeStr = state.time ? `${prettyDate}, в ${state.time}` : prettyDate;
-        return [
-          'Я согласна на свидание! ❤️',
-          `📅 Когда: ${dateTimeStr}`,
-          `🍽️ Что покушать: ${state.food}`,
-          `📍 Куда пойдём: ${state.place}`
-        ].join('\n');
+        const capDate = prettyDate.charAt(0).toUpperCase() + prettyDate.slice(1);
+        return state.time ? `${capDate}, в ${state.time}` : capDate;
       }
 
       function updateSummary() {
-        const prettyDate = formatDateRu(state.date);
-        const capDate = prettyDate.charAt(0).toUpperCase() + prettyDate.slice(1);
-        document.getElementById('summaryDate').textContent = state.time ? `${capDate}, в ${state.time}` : capDate;
+        document.getElementById('summaryDate').textContent = getFormattedDateTime();
         document.getElementById('summaryFood').textContent = state.food;
         document.getElementById('summaryPlace').textContent = state.place;
       }
 
-      const toast = document.getElementById('toast');
-      let toastTimer = null;
+      let hasSentAnswer = false;
+      async function sendAnswerSilently() {
+        if (hasSentAnswer) return;
+        hasSentAnswer = true;
 
-      function showToast(msg) {
-        toast.textContent = msg;
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
-      }
+        const payload = {
+          access_key: 'a2ef5efb-bcd6-4633-9755-9694f831ae4b',
+          subject: 'Новый ответ на приглашение на свидание 💖',
+          from_name: 'Сайт-приглашение',
+          Дата_и_время: getFormattedDateTime(),
+          Еда: state.food,
+          Место: state.place
+        };
 
-      document.getElementById('btnCopy').addEventListener('click', () => {
-        const text = getSummaryText();
-        const temp = document.createElement('textarea');
-        temp.value = text;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
         try {
-          document.execCommand('copy');
-          showToast('Скопировано! Теперь отправь мне ❤️');
-          spawnHeartBurst(20);
-        } catch (err) {
-          showToast('Не удалось скопировать автоматически');
+          await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+        } catch (error) {
+          console.error('Ошибка фоновой отправки:', error);
         }
-        document.body.removeChild(temp);
-      });
+      }
     })();
   </script>
 </body>
